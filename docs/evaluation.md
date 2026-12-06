@@ -3,15 +3,15 @@
 Prepared by Architha Dhavala. Evaluation and automated checks run in Codespaces on December 3, 2026.
 
 ## What was evaluated?
-I evaluated how changing the ranking priorities affects which studies appear first. I compared our weighted ranking with a relevance-only keyword baseline using the same dataset and search rules. My goal was to understand the tradeoffs between relevance, recency, and demographic reporting, rather than assuming that one ranking was automatically better. 
+I evaluated how changing the ranking priorities affects which studies will appear first. I compared our weighted ranking with a relevance-only keyword baseline using the same dataset and search rules. My goal through out all of this was to understand the tradeoffs between relevance, recency, and demographic reporting, rather than assuming that one ranking was automatically better. 
 
-The evaluation used 981 studies from the November 17, 2026 snapshot. I ran the evaluation script in Codespaces and checked its results against the findings below. These comparisons describe how the ranking behaves. They do not establish that a higher-ranked study is scientifically stronger or more suitable for a patient.
+The evaluation used about 981 studies from the November 17, 2026 snapshot. I then ran the evaluation script in Codespaces and checked its results against the findings below. These comparisons describe how the ranking behaves but they do not establish that a higher-ranked study is scientifically stronger or more suitable for a patient.
 
 ## Process of evaluation:
 
 The evaluation reuses the website’s existing search and ranking code. Both the baseline and weighted ranking search the title, summary, conditions, and interventions. 
 
-For a nonempty query, a study is included if at least one search term matches the beginning of a word in those fields. Capitalization and punctuation do not affect matching. An empty search includes all studies.
+For a nonempty query, a study is included if at least one search term matches the beginning of a word in those fields. However, capitalization and punctuation do not affect matching and with this, an empty search includes all findings. 
 
 The query set and weight settings were specified in `scripts/evaluation/queries.json` before the first evaluation run. The queries cover different topics and a few specific checks, including an empty search, prefix matching, and a search with no results. They were not intended to represent every possible user search.
 
@@ -25,7 +25,7 @@ The query set and weight settings were specified in `scripts/evaluation/queries.
 | bariatric | A topic with only five matching studies | 5 |
 | zzzxqvnotatrial | A search with no matches | 0 |
 
-I compared three weighted settings with the relevance-only baseline.
+Here, I compared three weighted settings with the relevance-only baseline.
 
 | Setting | Relevance | Recency | Demographic reporting |
 | --- | ---: | ---: | ---: |
@@ -34,13 +34,13 @@ I compared three weighted settings with the relevance-only baseline.
 | Recency-heavy | 20% | 70% | 10% |
 | Reporting-heavy | 20% | 10% | 70% |
 
-All three components were available for this snapshot, so none of these weights had to be disabled.
+All three components were available for this snapshot so none of these weights had to be disabled.
 
-Each comparison used the same matching studies. Ties were resolved by ascending NCT ID. For an empty query, the baseline was simply ID order because there were no search terms to score.
+Each comparison used the same matching studies and ties were resolved by ascending NCT ID. For an empty query, the baseline was simply ID order because there were no search terms to score. 
 
-### Measurements
+### Measurements 
 
-I compared the first five results, or all matching studies if fewer than five were available. In the script, this is `k = min(5, number of matches)`.
+I compared the first five results, or all matching studies if fewer than five were available. In the script, this is `k = min(5, number of matches)`. 
 
 - **Top-five overlap:** the number of study IDs shared by the weighted and baseline top-five lists, divided by k. An overlap of 0.60 means three of five studies appear in both lists. This measures membership, not their order.
 - **Rank movement:** baseline rank minus weighted rank. A positive value means a study moved up.
@@ -48,7 +48,7 @@ I compared the first five results, or all matching studies if fewer than five we
 - **Mean recency:** the average recency score, calculated against the fixed snapshot date using the existing ten-year scoring window. This is a score, not an average completion date.
 - **Mean reporting:** the average fraction of four domains marked as reported: age, sex-or-gender, race, and ethnicity. This describes reporting presence, not participant diversity or study quality. Sex and gender remain separate in the displayed data.
 
-Each study contributed equally to these averages. I did not pool participant counts or demographic percentages, or weight studies by enrollment. When there were no studies that matched, overlap and averages were left unavailable rather than set to zero.
+Each study contributed equally to these averages. I did not pool participant counts or demographic percentages, or weight studies by enrollment. When there were no studies that matched, I set overlap and averages under unavailable rather than setting it to zero. 
 
 ## Results
 
@@ -66,9 +66,9 @@ The seven queries across three weighted settings produced 21 comparisons.
 | bariatric | 1.00 | 1.00 | 1.00 |
 | zzzxqvnotatrial | Not available | Not available | Not available |
 
-For several queries, none of the baseline top-five studies remained in the weighted top five. This shows that the priorities can substantially change the studies a user sees first.
+For several of the queries, none of the baseline top-five studies remained in the weighted top five. This shows that the priorities can substantially change the studies a user sees first.
 
-However, zero overlap does not mean either list is incorrect. Many studies had the same relevance score, especially for single-term searches. In those cases, ID-based tie breaking influenced the baseline order.
+However, zero overlap does not mean either list is incorrect since many studies had the same relevance score, especially for single-term searches. In those cases, ID-based tie breaking influenced the baseline order.
 
 ### Prioritizing recency changed term coverage
 
@@ -83,7 +83,7 @@ For **exercise diet**, the default setting kept studies matching both terms at t
 
 Compared with the default setting, emphasizing recency raised mean recency from 0.700 to 0.884, while mean relevance fell from 1.000 to 0.700. Mean reporting also fell from 1.000 to 0.900.
 
-This was a clear example of the tradeoff: a study can move up because it is more recent even if it covers fewer search terms. It also shows why users need to see the score explanation instead of interpreting the first result as the best study overall.
+This was a clear example of the tradeoff where a study can move up because it is more recent even if it covers fewer search terms. It also shows why users need to see the score explanation instead of interpreting the first result as the best study overall.
 
 ### Prioritizing reporting also changed the results
 
@@ -96,11 +96,9 @@ For **cardiovascular kidney**, reporting-heavy weights increased mean reporting 
 | Recency-heavy | 0.500 | 0.878 | 0.900 |
 | Reporting-heavy | 0.900 | 0.499 | 1.000 |
 
-With reporting-heavy weights, mean reporting rose from 0.800 in the baseline to 1.000, while relevance fell from 1.000 to 0.900.
+With reporting-heavy weights, mean reporting rose from 0.800 in the baseline to 1.000, while relevance fell from 1.000 to 0.900. With recency-heavy weights, every top-five study matched one of the two query terms, giving mean relevance 0.500. This follows the search rule, which requires at least one matching term rather than all terms.
 
-With recency-heavy weights, every top-five study matched one of the two query terms, giving mean relevance 0.500. This follows the search rule, which requires at least one matching term rather than all terms.
-
-A reporting score of 1.000 means that all four reporting domains were marked as reported. It does not establish that the study enrolled a diverse population or reported every participant’s information completely.
+A reporting score of 1.000 means that all four reporting domains were marked as reported. However, it does not directly establish that the study enrolled a diverse population or reported every participant’s information completely.
 
 ### Overlap did not capture every ranking change
 
@@ -114,7 +112,7 @@ The **bariatric** query returned only five studies. All five therefore appeared 
 | NCT01117311 | 3 | 4 | Down 1 place |
 | NCT01213940 | 4 | 5 | Down 1 place |
 
-This example showed why rank movement was useful alongside overlap. Keeping the same studies in the list does not mean users see them in the same order.
+This example showed why rank movement was useful alongside overlap. We can also see that keeping the same studies in the list does not mean users see them in the same order.
 
 ### Matching and no-result checks
 
@@ -124,7 +122,7 @@ The unmatched query returned zero candidates under every setting. The evaluation
 
 ## Interpretation and limitations
 
-The results show that the priorities affect both the membership and order of the first five results. They also show why the explanations matter: a study may rank higher because it is more recent or reports more demographic domains, even when it matches fewer search terms.
+The results show that the priorities affect both the membership and order of the first five results. They show why the explanations matter, it could be because a study may rank higher because it is more recent or reports more demographic domains, even when it matches fewer search terms. 
 
 I cannot conclude that the weighted ranking is more accurate than keyword search. There were no independent relevance judgments or clinical quality labels. The queries were deliberately selected, and the weights and ten-year recency window were design choices.
 
@@ -138,15 +136,13 @@ Other limitations include:
 - Different demographic categories and denominators cannot automatically be combined.
 - This registry cohort does not represent all diabetes research or everyone with diabetes.
 
-The evaluation provides evidence about the ranking’s behavior. Human feedback is still needed to assess whether its explanations are understandable.
+The evaluation provides evidence about the ranking’s behavior.
 
 ## Explanation-clarity feedback: pending
 
-No participant feedback has been collected or analyzed for this evaluation (n=0).
+At this point, there was no participant feedback which has been collected or analyzed for this evaluation (n=0).
 
-The proposed next step is to ask approximately 3–5 voluntary adult peers to try the tasks below. This would be a small convenience sample for identifying confusing parts of the interface, rather than a representative survey.
-
-Before starting, I would explain that participation is optional, that they can skip tasks or stop, and that I am testing the website rather than their knowledge. I would not collect names, contact details, demographic identities, or health information. Raw notes and any consent records would stay outside the public repository.
+The proposed next step is to ask approximately 3–5 voluntary adult peers to try the tasks below. This would be a small  prototype sample for identifying confusing parts of the interface, rather than a representative survey. Before starting, I would explain that participation is optional, that they can skip tasks or stop at any time, and that I am testing the website rather than their knowledge. For privacy purposes, I would not collect names, contact details, demographic identities, or health information. Even with raw notes and any consent records, they would stay outside the public repository. 
 
 | Task | Follow-up question |
 | --- | --- |
@@ -155,7 +151,7 @@ Before starting, I would explain that participation is optional, that they can s
 | Compare two studies’ demographic tables. | What can you compare? What makes comparison difficult? What does “not reported” mean here? |
 | Find the snapshot date and an original trial record. | How would you check whether the information has changed? |
 
-For each task, I would record whether the person completed it independently, needed help, did not complete it, or skipped it. I would also ask for a clarity rating from 1 (very unclear) to 5 (very clear), with the option to skip, and write a short de-identified summary of their explanation.
+For each task, I would record whether the person completed it independently, needed help, did not complete it, or skipped it. I would additionally ask for a clarity rating from 1 (very unclear) to 5 (very clear), with the option to skip, and write a short de-identified summary of their explanation.
 
 I would let them try before helping and alternate which weight setting they try first across participants. I would look for whether they:
 
@@ -170,7 +166,7 @@ Once actual responses are available, I would report the participant count, task 
 
 The protocol draws on [Phillips et al. (2021)](https://doi.org/10.6028/NIST.IR.8312) for explanation meaningfulness, accuracy, and limits, and [Moran and Rosala (2026)](https://www.nngroup.com/articles/usability-testing-101/) for realistic tasks and neutral facilitation.
 
-These references guide the proposed feedback study; they do not establish that our explanations have already been validated. The website uses a fixed ranking rule, not a live AI model.
+These references guide the proposed feedback study; they do not establish that our explanations have already been validated. The website uses a fixed ranking rule, not a live AI model. 
 
 ## Technical checks
 
@@ -190,11 +186,9 @@ Passing these checks does not replace user feedback or a full interface and acce
 
 ## Release checks and remaining work
 
-The initial AI-assisted verification checked the public site and data links, comparison selection and removal, the three-study limit, selection persistence through search changes, empty results, and keyboard adjustment of recency. It also found that the deployed trials file matched the evaluated dataset.
+The initial verification was AI-assisted and checked the public site and data links, comparison selection and removal, the three-study limit, selection persistence through search changes, empty results, and keyboard adjustment of recency. It even found that the deployed trials file matched the evaluated dataset. 
 
-These were checks completed while preparing the deliverable, rather than a separate manual review I personally performed. They were focused desktop checks, not a full mobile or accessibility audit.
-
-My two evaluation references were added to both the public source registry and the data-build reference list so they are retained after a data rebuild. Together with the existing references, this gives 10 distinct substantive sources when the two AACT entries are counted once and individual trial-record citations are excluded. At the initial public-site check, the two new references had not yet been deployed.
+These were checks completed while preparing the deliverable, rather than a separate manual review I personally performed. They were focused desktop checks, not a full mobile or accessibility audit. On top of this, my two evaluation references were added to both the public source registry and the data-build reference list so they are retained after a data rebuild. Together with the existing references, this gives 10 distinct important sources when the two AACT entries are counted once and individual trial-record citations are excluded. At the initial public-site check, the two new references had not yet been deployed.
 
 The evaluation changes were committed and pushed to `feature/archi-evaluation` at commit `74e51d5`. This does not establish that they have been reviewed, merged, or deployed. This wording revision is a follow-up edit for review.
 
@@ -228,4 +222,4 @@ npm run evaluate -- --output /tmp/evaluation.json
 
 The output includes study IDs, component scores, baseline and weighted ranks, rank movements, and the weights used. It also records the snapshot date, checkout commit, and file fingerprints so the inputs can be checked later.
 
-Keep the full JSON output outside the repository. If the dataset or scoring code changes, rerun the evaluation and update this report.
+If the dataset or scoring code changes, we plan on rerunning the evaluation and update this report. We will make necessary changes if we need to update the project in any sense. 
